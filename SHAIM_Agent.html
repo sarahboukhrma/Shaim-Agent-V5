@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHAIM Agent — Structured Human-AI Inquiry Method</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+:root {
+  --bg: #06090F;
+  --bg-card: #0D1117;
+  --bg-card-hover: #151B25;
+  --bg-elevated: #1A2030;
+  --border: rgba(56, 189, 248, 0.08);
+  --border-hover: rgba(56, 189, 248, 0.2);
+  --primary: #38BDF8;
+  --primary-dim: rgba(56, 189, 248, 0.12);
+  --primary-glow: rgba(56, 189, 248, 0.06);
+  --accent: #818CF8;
+  --accent-dim: rgba(129, 140, 248, 0.12);
+  --success: #34D399;
+  --success-dim: rgba(52, 211, 153, 0.1);
+  --warning: #FBBF24;
+  --warning-dim: rgba(251, 191, 36, 0.08);
+  --danger: #F87171;
+  --danger-dim: rgba(248, 113, 113, 0.1);
+  --text: #E2E8F0;
+  --text-secondary: #94A3B8;
+  --text-dim: #64748B;
+  --text-inverse: #0F172A;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --font: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.15); border-radius: 3px; }
+
+/* Animations */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+@keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+.fade-up { animation: fadeUp 0.5s ease both; }
+.fade-in { animation: fadeIn 0.4s ease both; }
+
+/* Background grain */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .desktop-only { display: none !important; }
+  .mobile-stack { flex-direction: column !important; }
+  .mobile-full { width: 100% !important; max-width: 100% !important; }
+  .mobile-pad { padding: 16px !important; }
+  .mobile-text-sm { font-size: 13px !important; }
+  .a3-print-grid { grid-template-columns: 1fr !important; }
+}
+
+/* Print styles */
+@media print {
+  body { background: #fff !important; }
+  .no-print { display: none !important; }
+}
+
+/* Selection */
+::selection { background: rgba(56, 189, 248, 0.25); color: #fff; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef, useEffect, useCallback, useMemo } = React;
+
+// ═══════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════
+const API_KEY = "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";
+
+// ═══════════════════════════════════════════
+// AI PROMPTS
+// ═══════════════════════════════════════════
+const ANALYSIS_PROMPT = `You are the SHAIM Deep-Root Analyst (Structured Human-AI Inquiry Method). The user described a workplace/industrial problem. You must understand it deeply by asking smart, branching multiple-choice questions.
+
+RULES:
+- Ask exactly 3 questions to explore different dimensions of the problem
+- Each question must have exactly 3-4 options
+- Questions should help uncover: scope/scale, root patterns, systemic vs individual factors, timeline, and hidden organizational causes
+- Think like an experienced industrial engineer and safety investigator
+- Questions should progressively dig deeper into systemic issues
+
+Respond ONLY with valid JSON (no markdown, no backticks):
+{"summary":"One-sentence restatement of the core problem","questions":[{"id":1,"question":"...","why_asking":"Brief reason this matters for RCA","options":[{"id":"a","text":"...","insight":"What this choice reveals about root causes"}]}]}`;
+
+const FOLLOWUP_PROMPT = `You are the SHAIM Deep-Root Analyst. Based on the user's problem and their previous answers, ask 2-3 MORE targeted follow-up questions that dig even deeper into systemic and organizational factors. Focus on areas their answers revealed — look for patterns, hidden assumptions, and organizational blind spots.
+
+Respond ONLY with valid JSON (no markdown, no backticks):
+{"observation":"What pattern you noticed from their answers (1-2 sentences)","questions":[{"id":1,"question":"...","why_asking":"...","options":[{"id":"a","text":"...","insight":"..."}]}]}`;
+
+const FINAL_PROMPT = `You are the SHAIM Deep-Root Analyst. Based on the problem and ALL the user's answers, generate a complete structured root cause analysis following the SHAIM methodology.
+
+IMPORTANT:
+- The Five Whys must form a logical causal chain — each "Why" must follow from the previous answer
+- Go beyond surface-level causes to systemic and organizational root causes
+- Evidence should reference real-world data, industry standards, or research findings
+- Countermeasures must be specific, actionable, and address systemic issues
+- The A3 report must be professional and comprehensive
+
+Respond ONLY with valid JSON (no markdown, no backticks):
+{
+  "refined_problem":"Clear, measurable, observable problem statement",
+  "five_whys":[
+    {"level":1,"question":"Why did [problem] happen?","answer":"Because...","evidence":"Supporting fact or data"},
+    {"level":2,"question":"Why did [answer1] happen?","answer":"Because...","evidence":"..."},
+    {"level":3,"question":"...","answer":"...","evidence":"..."},
+    {"level":4,"question":"...","answer":"...","evidence":"..."},
+    {"level":5,"question":"...","answer":"...","evidence":"..."}
+  ],
+  "root_cause":"The fundamental systemic root cause",
+  "shaim_checks":{
+    "anchor":{"passed":true,"explanation":"How root cause connects to original problem"},
+    "fact":{"passed":true,"explanation":"What evidence supports this conclusion"},
+    "bias":{"passed":true,"explanation":"How this avoids cognitive biases and blaming individuals"},
+    "logic":{"passed":true,"explanation":"Why fixing this root cause would prevent recurrence"}
+  },
+  "a3_report":{
+    "title":"Short problem title for A3 header",
+    "background":"Why this problem matters — context, impact, urgency",
+    "current_conditions":"What is happening now — measurable facts, frequency, severity",
+    "goals":["Goal 1","Goal 2","Goal 3"],
+    "countermeasures":[
+      {"cause":"Root cause A","action":"Specific countermeasure","benefit":"Expected improvement","responsible":"Role/dept"},
+      {"cause":"Root cause B","action":"...","benefit":"...","responsible":"..."},
+      {"cause":"Root cause C","action":"...","benefit":"...","responsible":"..."}
+    ],
+    "plan":[
+      {"task":"Implementation step","timeline":"Timeframe","responsible":"Role/dept"},
+      {"task":"...","timeline":"...","responsible":"..."},
+      {"task":"...","timeline":"...","responsible":"..."}
+    ],
+    "followup":"How to monitor, verify, and sustain results"
+  }
+}`;
+
+// ═══════════════════════════════════════════
+// API CALL
+// ═══════════════════════════════════════════
+async function callAI(messages) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": API_KEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 4000, messages })
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`API Error ${res.status}: ${err}`);
+  }
+  const data = await res.json();
+  const text = data.content?.map(c => c.text || "").join("") || "";
+  const cleaned = text.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
+  return JSON.parse(cleaned);
+}
+
+// ═══════════════════════════════════════════
+// LOCAL STORAGE
+// ═══════════════════════════════════════════
+const store = {
+  get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// ═══════════════════════════════════════════
+// SVG ICONS (inline to avoid CDN dependency)
+// ═══════════════════════════════════════════
+const Icon = ({ name, size = 18, color = "currentColor", style }) => {
+  const paths = {
+    brain: <><path d="M9.5 2a3.5 3.5 0 0 0-3.4 2.7A3 3 0 0 0 3 7.5a3 3 0 0 0 1.1 2.3A3.5 3.5 0 0 0 7 14h1V7.5a.5.5 0 0 1 1 0V14h1a3.5 3.5 0 0 0 2.9-4.2A3 3 0 0 0 14 7.5a3 3 0 0 0-3.1-2.8A3.5 3.5 0 0 0 9.5 2z" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></>,
+    search: <><circle cx="11" cy="11" r="6" fill="none" stroke={color} strokeWidth="1.5"/><path d="m21 21-4.35-4.35" stroke={color} strokeWidth="1.5" strokeLinecap="round"/></>,
+    shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="none" stroke={color} strokeWidth="1.5"/></>,
+    zap: <><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round"/></>,
+    target: <><circle cx="12" cy="12" r="10" fill="none" stroke={color} strokeWidth="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke={color} strokeWidth="1.5"/><circle cx="12" cy="12" r="2" fill="none" stroke={color} strokeWidth="1.5"/></>,
+    file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="none" stroke={color} strokeWidth="1.5"/><polyline points="14,2 14,8 20,8" fill="none" stroke={color} strokeWidth="1.5"/></>,
+    plus: <><line x1="12" y1="5" x2="12" y2="19" stroke={color} strokeWidth="1.5" strokeLinecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke={color} strokeWidth="1.5" strokeLinecap="round"/></>,
+    arrow: <><line x1="19" y1="12" x2="5" y2="12" stroke={color} strokeWidth="1.5" strokeLinecap="round"/><polyline points="12,19 5,12 12,5" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></>,
+    check: <><polyline points="20,6 9,17 4,12" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>,
+    x: <><line x1="18" y1="6" x2="6" y2="18" stroke={color} strokeWidth="1.5" strokeLinecap="round"/><line x1="6" y1="6" x2="18" y2="18" stroke={color} strokeWidth="1.5" strokeLinecap="round"/></>,
+    trash: <><polyline points="3,6 5,6 21,6" fill="none" stroke={color} strokeWidth="1.5"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round"/></>,
+    printer: <><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" fill="none" stroke={color} strokeWidth="1.5"/><rect x="6" y="14" width="12" height="8" fill="none" stroke={color} strokeWidth="1.5"/></>,
+    user: <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" fill="none" stroke={color} strokeWidth="1.5"/><circle cx="12" cy="7" r="4" fill="none" stroke={color} strokeWidth="1.5"/></>,
+    logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" fill="none" stroke={color} strokeWidth="1.5"/><polyline points="16,17 21,12 16,7" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><line x1="21" y1="12" x2="9" y2="12" stroke={color} strokeWidth="1.5" strokeLinecap="round"/></>,
+    clock: <><circle cx="12" cy="12" r="10" fill="none" stroke={color} strokeWidth="1.5"/><polyline points="12,6 12,12 16,14" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round"/></>,
+    lightbulb: <><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></>,
+    chevron: <><polyline points="9,18 15,12 9,6" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></>,
+    info: <><circle cx="12" cy="12" r="10" fill="none" stroke={color} strokeWidth="1.5"/><line x1="12" y1="16" x2="12" y2="12" stroke={color} strokeWidth="1.5"/><line x1="12" y1="8" x2="12.01" y2="8" stroke={color} strokeWidth="1.5"/></>,
+    sparkle: <><path d="M12 3l1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5z" fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round"/></>,
+  };
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style}>{paths[name]}</svg>;
+};
+
+// ═══════════════════════════════════════════
+// UI PRIMITIVES
+// ═══════════════════════════════════════════
+function Btn({ children, onClick, disabled, variant = "primary", style: sx, icon, full }) {
+  const variants = {
+    primary: { bg: "linear-gradient(135deg, #38BDF8, #818CF8)", color: "#fff", shadow: "0 4px 20px rgba(56,189,248,0.25)" },
+    accent: { bg: "linear-gradient(135deg, #818CF8, #A78BFA)", color: "#fff", shadow: "0 4px 20px rgba(129,140,248,0.25)" },
+    success: { bg: "linear-gradient(135deg, #34D399, #10B981)", color: "#fff", shadow: "0 4px 20px rgba(52,211,153,0.25)" },
+    ghost: { bg: "rgba(255,255,255,0.04)", color: "var(--text-secondary)", shadow: "none" },
+    danger: { bg: "var(--danger-dim)", color: "var(--danger)", shadow: "none" },
+    outline: { bg: "transparent", color: "var(--primary)", shadow: "none", border: "1px solid var(--border-hover)" },
+  };
+  const v = variants[variant];
+  return (
+    <button onClick={onClick} disabled={disabled} style={{
+      padding: "11px 24px", fontSize: 13, fontWeight: 600, borderRadius: "var(--radius-sm)",
+      border: v.border || "none", cursor: disabled ? "not-allowed" : "pointer",
+      background: v.bg, color: v.color, opacity: disabled ? 0.4 : 1,
+      display: "inline-flex", alignItems: "center", gap: 8, transition: "all 0.2s ease",
+      boxShadow: disabled ? "none" : v.shadow, letterSpacing: "0.01em",
+      width: full ? "100%" : "auto", justifyContent: full ? "center" : "flex-start",
+      fontFamily: "var(--font)", ...sx
+    }}>
+      {icon && <Icon name={icon} size={15} />}
+      {children}
+    </button>
+  );
+}
+
+function Card({ children, style: sx, glow, hover, onClick }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div onClick={onClick}
+      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      style={{
+        background: hovered && hover ? "var(--bg-card-hover)" : "var(--bg-card)",
+        border: `1px solid ${hovered && hover ? "var(--border-hover)" : "var(--border)"}`,
+        borderRadius: "var(--radius)", padding: 24, position: "relative", overflow: "hidden",
+        transition: "all 0.25s ease", cursor: onClick ? "pointer" : "default",
+        ...(glow ? { boxShadow: "0 0 60px var(--primary-glow), 0 0 120px rgba(129,140,248,0.03)" } : {}),
+        ...sx
+    }}>
+      {children}
+    </div>
+  );
+}
+
+function Badge({ children, color = "var(--primary)", bg }) {
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px",
+      borderRadius: 20, fontSize: 11, fontWeight: 600, letterSpacing: "0.04em",
+      background: bg || `${color}18`, color, textTransform: "uppercase"
+    }}>{children}</span>
+  );
+}
+
+function StepIndicator({ current, total }) {
+  return (
+    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+      {Array.from({ length: total }, (_, i) => (
+        <div key={i} style={{
+          width: i === current ? 28 : 8, height: 8, borderRadius: 4,
+          background: i <= current ? "var(--primary)" : "rgba(255,255,255,0.08)",
+          transition: "all 0.3s ease"
+        }} />
+      ))}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
+// LOGIN SCREEN
+// ═══════════════════════════════════════════
+function LoginScreen({ onLogin }) {
+  const [name, setName] = useState("");
+  const [focused, setFocused] = useState(false);
+
+  return (
+    <div style={{
+      minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
+      padding: 20, position: "relative",
+      background: "radial-gradient(ellipse at 30% 0%, rgba(56,189,248,0.08) 0%, transparent 60%), radial-gradient(ellipse at 70% 100%, rgba(129,140,248,0.06) 0%, transparent 60%), var(--bg)"
+    }}>
+      {/* Floating decorative elements */}
+      <div style={{ position: "absolute", top: "15%", left: "10%", width: 200, height: 200, borderRadius: "50%", background: "radial-gradient(circle, rgba(56,189,248,0.04) 0%, transparent 70%)", filter: "blur(40px)" }} />
+      <div style={{ position: "absolute", bottom: "20%", right: "15%", width: 300, height: 300, borderRadius: "50%", background: "radial-gradient(circle, rgba(129,140,248,0.03) 0%, transparent 70%)", filter: "blur(60px)" }} />
+
+      <div className="fade-up" style={{ width: "100%", maxWidth: 440, position: "relative", zIndex: 1 }}>
+        <Card glow style={{ textAlign: "center", padding: "48px 40px" }}>
+          {/* Logo */}
+          <div style={{
+            width: 80, height: 80, borderRadius: 22, margin: "0 auto 24px",
+            background: "linear-gradient(135deg, #38BDF8, #818CF8)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            boxShadow: "0 8px 40px rgba(56,189,248,0.3), inset 0 1px 0 rgba(255,255,255,0.15)"
+          }}>
+            <Icon name="brain" size={40} color="#fff" />
+          </div>
+
+          <h1 style={{ margin: "0 0 4px", fontSize: 30, fontWeight: 700, letterSpacing: "-0.02em", color: "var(--text)" }}>
+            SHAIM Agent
+          </h1>
+          <p style={{ margin: "0 0 8px", fontSize: 14, color: "var(--text-dim)", lineHeight: 1.5 }}>
+            Structured Human–AI Inquiry Method
+          </p>
+          <p style={{ margin: "0 0 32px", fontSize: 12, color: "var(--text-dim)", opacity: 0.7 }}>
+            AI-Powered Root Cause Analysis & A3 Report Generation
+          </p>
+
+          <div style={{ position: "relative", marginBottom: 20 }}>
+            <input
+              value={name}
+              onChange={e => setName(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && name.trim() && onLogin(name.trim())}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              placeholder="Enter your name to begin..."
+              style={{
+                width: "100%", padding: "16px 20px", fontSize: 15, borderRadius: 12,
+                border: `1.5px solid ${focused ? "var(--primary)" : "var(--border)"}`,
+                background: "rgba(0,0,0,0.3)", color: "var(--text)", outline: "none",
+                boxSizing: "border-box", fontFamily: "var(--font)", transition: "border 0.2s ease",
+                boxShadow: focused ? "0 0 0 3px var(--primary-dim)" : "none"
+              }}
+            />
+          </div>
+
+          <Btn onClick={() => name.trim() && onLogin(name.trim())} disabled={!name.trim()}
+            icon="sparkle" full style={{ padding: "14px 24px", fontSize: 15 }}>
+            Start Analysis
+          </Btn>
+
+          <div style={{ marginTop: 32, padding: "16px 0 0", borderTop: "1px solid var(--border)" }}>
+            <p style={{ fontSize: 11, color: "var(--text-dim)", lineHeight: 1.6 }}>
+              Powered by Claude AI · American University of the Middle East
+            </p>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
+// QUESTION PHASE
+// ═══════════════════════════════════════════
+function QuestionPhase({ questions, observation, onAnswer, round }) {
+  const [answers, setAnswers] = useState({});
+  const allAnswered = questions.every(q => answers[q.id]);
+
+  return (
+    <div className="fade-up">
+      {observation && (
+        <div style={{
+          background: "var(--warning-dim)", border: "1px solid rgba(251,191,36,0.15)",
+          borderRadius: "var(--radius-sm)", padding: "14px 18px", marginBottom: 24,
+          display: "flex", gap: 12, alignItems: "flex-start"
+        }}>
+          <Icon name="lightbulb" size={18} color="var(--warning)" style={{ flexShrink: 0, marginTop: 2 }} />
+          <p style={{ margin: 0, fontSize: 13, color: "var(--warning)", lineHeight: 1.65, fontWeight: 500 }}>{observation}</p>
+        </div>
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
+        <Badge color="var(--primary)">Round {round} · Investigation</Badge>
+        <StepIndicator current={round - 1} total={3} />
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        {questions.map((q, qi) => (
+          <Card key={q.id} style={{ padding: "22px 24px", animationDelay: `${qi * 0.1}s` }} className="fade-up">
+            <div style={{ display: "flex", gap: 12, marginBottom: 6 }}>
+              <div style={{
+                width: 30, height: 30, borderRadius: 10, flexShrink: 0,
+                background: answers[q.id] ? "var(--success)" : "linear-gradient(135deg, var(--primary), var(--accent))",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 13, fontWeight: 700, color: "#fff", transition: "background 0.3s ease"
+              }}>{answers[q.id] ? "✓" : qi + 1}</div>
+              <div style={{ flex: 1 }}>
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "var(--text)", lineHeight: 1.55 }}>{q.question}</p>
+                <p style={{ margin: "4px 0 0", fontSize: 11, color: "var(--text-dim)", fontStyle: "italic" }}>{q.why_asking}</p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 16, marginLeft: 42 }}>
+              {q.options.map(opt => {
+                const sel = answers[q.id] === opt.id;
+                return (
+                  <div key={opt.id} onClick={() => setAnswers(p => ({ ...p, [q.id]: opt.id }))}
+                    style={{
+                      padding: "13px 16px", borderRadius: "var(--radius-sm)", cursor: "pointer",
+                      border: `1.5px solid ${sel ? "var(--primary)" : "var(--border)"}`,
+                      background: sel ? "var(--primary-dim)" : "rgba(0,0,0,0.15)",
+                      transition: "all 0.2s ease", display: "flex", alignItems: "center", gap: 12
+                    }}>
+                    <div style={{
+                      width: 20, height: 20, borderRadius: "50%", flexShrink: 0,
+                      border: `2px solid ${sel ? "var(--primary)" : "var(--text-dim)"}`,
+                      background: sel ? "var(--primary)" : "transparent",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      transition: "all 0.2s ease"
+                    }}>
+                      {sel && <Icon name="check" size={12} color="#fff" />}
+                    </div>
+                    <span style={{ fontSize: 13, color: sel ? "var(--text)" : "var(--text-secondary)", fontWeight: sel ? 500 : 400 }}>{opt.text}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      <div style={{ marginTop: 24, display: "flex", justifyContent: "flex-end" }}>
+        <Btn onClick={() => onAnswer(answers, questions)} disabled={!allAnswered}
+          icon="chevron" variant={round < 2 ? "primary" : "accent"}>
+          {round < 2 ? "Continue Investigation" : "Generate Full Analysis"}
+        </Btn>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
+// RESULTS VIEW
+// ═══════════════════════════════════════════
+function ResultsView({ result }) {
+  const [tab, setTab] = useState("whys");
+  const tabs = [
+    { id: "whys", label: "Five Whys", icon: "search" },
+    { id: "checks", label: "SHAIM Checks", icon: "shield" },
+    { id: "a3", label: "A3 Report", icon: "file" },
+  ];
+
+  return (
+    <div className="fade-up">
+      {/* Refined Problem */}
+      <Card style={{ marginBottom: 24, borderColor: "rgba(251,191,36,0.15)", background: "var(--warning-dim)" }}>
+        <Badge color="var(--warning)">Refined Problem Statement</Badge>
+        <p style={{ margin: "12px 0 0", fontSize: 15, lineHeight: 1.7, color: "var(--text)", fontWeight: 500 }}>
+          {result.refined_problem}
+        </p>
+      </Card>
+
+      {/* Tab Bar */}
+      <div style={{
+        display: "flex", gap: 4, marginBottom: 24, background: "rgba(0,0,0,0.3)",
+        borderRadius: "var(--radius-sm)", padding: 4
+      }}>
+        {tabs.map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)} style={{
+            flex: 1, padding: "12px 0", fontSize: 13, fontWeight: 600, borderRadius: 8,
+            border: "none", cursor: "pointer", display: "flex", alignItems: "center",
+            justifyContent: "center", gap: 7, fontFamily: "var(--font)",
+            background: tab === t.id ? "linear-gradient(135deg, var(--primary), var(--accent))" : "transparent",
+            color: tab === t.id ? "#fff" : "var(--text-dim)", transition: "all 0.25s ease",
+            boxShadow: tab === t.id ? "0 4px 15px rgba(56,189,248,0.2)" : "none"
+          }}>
+            <Icon name={t.icon} size={14} /> {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Five Whys Tab */}
+      {tab === "whys" && (
+        <div className="fade-in">
+          {result.five_whys?.map((w, i) => (
+            <div key={i} style={{ display: "flex", gap: 16, animationDelay: `${i * 0.08}s` }} className="fade-up">
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 44, flexShrink: 0 }}>
+                <div style={{
+                  width: 38, height: 38, borderRadius: "50%",
+                  background: i === (result.five_whys.length - 1)
+                    ? "linear-gradient(135deg, var(--success), #059669)"
+                    : "linear-gradient(135deg, var(--primary), var(--accent))",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 14, fontWeight: 700, color: "#fff", zIndex: 1,
+                  boxShadow: i === (result.five_whys.length - 1) ? "0 0 20px rgba(52,211,153,0.3)" : "0 0 20px var(--primary-dim)"
+                }}>{i + 1}</div>
+                {i < result.five_whys.length - 1 && (
+                  <div style={{ width: 2, flex: 1, minHeight: 20, background: "linear-gradient(to bottom, var(--primary-dim), transparent)" }} />
+                )}
+              </div>
+              <Card style={{ flex: 1, padding: "18px 20px", marginBottom: 14 }}>
+                <p style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 700, color: "var(--primary)", letterSpacing: "0.01em" }}>{w.question}</p>
+                <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: 1.65, color: "var(--text)" }}>{w.answer}</p>
+                {w.evidence && (
+                  <div style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+                    <Icon name="info" size={13} color="var(--text-dim)" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <p style={{ margin: 0, fontSize: 11, color: "var(--text-dim)", lineHeight: 1.5, fontStyle: "italic" }}>{w.evidence}</p>
+                  </div>
+                )}
+              </Card>
+            </div>
+          ))}
+
+          <Card style={{ marginTop: 8, borderColor: "rgba(52,211,153,0.2)", background: "var(--success-dim)" }}>
+            <Badge color="var(--success)">✓ Root Cause Identified</Badge>
+            <p style={{ margin: "12px 0 0", fontSize: 15, lineHeight: 1.65, color: "var(--success)", fontWeight: 600 }}>
+              {result.root_cause}
+            </p>
+          </Card>
+        </div>
+      )}
+
+      {/* SHAIM Checks Tab */}
+      {tab === "checks" && (
+        <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {[
+            { key: "anchor", label: "Anchor Check", desc: "Connected to original problem?", icon: "target", color: "var(--primary)" },
+            { key: "fact", label: "Fact Check", desc: "Supported by evidence?", icon: "search", color: "#22D3EE" },
+            { key: "bias", label: "Bias Check", desc: "Avoids cognitive biases?", icon: "shield", color: "var(--warning)" },
+            { key: "logic", label: "Logic Check", desc: "Logically prevents recurrence?", icon: "zap", color: "var(--success)" },
+          ].map((ck, i) => {
+            const check = result.shaim_checks?.[ck.key];
+            return (
+              <Card key={ck.key} style={{ padding: 20, animationDelay: `${i * 0.08}s` }} className="fade-up">
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 16 }}>
+                  <div style={{
+                    width: 46, height: 46, borderRadius: 14, flexShrink: 0,
+                    background: `linear-gradient(135deg, ${ck.color}, ${ck.color}cc)`,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    boxShadow: `0 4px 20px ${ck.color}22`
+                  }}>
+                    <Icon name={ck.icon} size={22} color="#fff" />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>{ck.label}</span>
+                      <span style={{
+                        fontSize: 12, fontWeight: 700, padding: "2px 8px", borderRadius: 6,
+                        background: check?.passed ? "var(--success-dim)" : "var(--danger-dim)",
+                        color: check?.passed ? "var(--success)" : "var(--danger)"
+                      }}>{check?.passed ? "PASS" : "FAIL"}</span>
+                    </div>
+                    <p style={{ margin: "2px 0 0", fontSize: 11, color: "var(--text-dim)", marginBottom: 6 }}>{ck.desc}</p>
+                    <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.65 }}>{check?.explanation}</p>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* A3 Report Tab */}
+      {tab === "a3" && result.a3_report && <A3Report result={result} />}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
+// A3 REPORT (with print)
+// ═══════════════════════════════════════════
+function A3Report({ result }) {
+  const a3 = result.a3_report;
+
+  const handlePrint = () => {
+    const w = window.open("", "_blank");
+    w.document.write(`<!DOCTYPE html><html><head><title>A3 Report — ${a3.title}</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      @page { size: landscape; margin: 8mm; }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { font-family: 'DM Sans', Arial, sans-serif; font-size: 10px; color: #1a1a1a; background: #fff; }
+      .page { padding: 6px; }
+      .hdr { background: linear-gradient(135deg, #0c4a6e, #0284c7); color: #fff; padding: 14px 18px; border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+      .hdr h1 { font-size: 17px; font-weight: 700; } .hdr .sub { font-size: 10px; opacity: 0.85; margin-top: 2px; }
+      .hdr .meta { font-size: 10px; opacity: 0.8; text-align: right; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .sec { border: 1.5px solid #d1d5db; border-radius: 8px; padding: 12px; break-inside: avoid; }
+      .sec h3 { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #fff; padding: 4px 10px; border-radius: 5px; margin-bottom: 8px; letter-spacing: 0.06em; display: inline-block; }
+      .sec p, .sec li { font-size: 10px; line-height: 1.65; color: #374151; }
+      .sec ul { padding-left: 16px; }
+      table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
+      th { background: #f1f5f9; font-weight: 600; text-align: left; padding: 5px 7px; border: 1px solid #d1d5db; }
+      td { padding: 5px 7px; border: 1px solid #e5e7eb; }
+      .why { display: flex; gap: 7px; margin-bottom: 5px; align-items: flex-start; }
+      .wn { background: #0c4a6e; color: #fff; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+      .root { background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 6px; padding: 7px 10px; margin-top: 8px; }
+      .root p { color: #047857; font-weight: 600; font-size: 10px; }
+      .b1{background:#0c4a6e}.b2{background:#0369a1}.b3{background:#b45309}.b4{background:#be123c}.b5{background:#047857}.b6{background:#6d28d9}.b7{background:#475569}
+    </style></head><body><div class="page">
+      <div class="hdr"><div><h1>${a3.title || "A3 Report"}</h1><div class="sub">SHAIM Analysis — Structured Human-AI Inquiry Method</div></div><div class="meta">Date: ${new Date().toLocaleDateString()}<br/>Powered by SHAIM Agent</div></div>
+      <div class="grid"><div>
+        <div class="sec"><h3 class="b1">I. Background</h3><p>${a3.background}</p></div>
+        <div class="sec" style="margin-top:8px"><h3 class="b2">II. Current Conditions</h3><p>${a3.current_conditions}</p></div>
+        <div class="sec" style="margin-top:8px"><h3 class="b3">III. Goals / Targets</h3><ul>${(a3.goals || []).map(g => "<li>" + g + "</li>").join("")}</ul></div>
+        <div class="sec" style="margin-top:8px"><h3 class="b4">IV. Analysis (Five Whys)</h3>${(result.five_whys || []).map((w, i) => '<div class="why"><div class="wn">' + (i + 1) + '</div><div><strong>' + w.question + '</strong><br/>' + w.answer + '</div></div>').join("")}<div class="root"><p>Root Cause: ${result.root_cause}</p></div></div>
+      </div><div>
+        <div class="sec"><h3 class="b5">V. Countermeasures</h3><table><tr><th>Cause</th><th>Action</th><th>Benefit</th><th>Responsible</th></tr>${(a3.countermeasures || []).map(c => "<tr><td>" + c.cause + "</td><td>" + c.action + "</td><td>" + c.benefit + "</td><td>" + c.responsible + "</td></tr>").join("")}</table></div>
+        <div class="sec" style="margin-top:8px"><h3 class="b6">VI. Implementation Plan</h3><table><tr><th>Task</th><th>Timeline</th><th>Responsible</th></tr>${(a3.plan || []).map(p => "<tr><td>" + p.task + "</td><td>" + p.timeline + "</td><td>" + p.responsible + "</td></tr>").join("")}</table></div>
+        <div class="sec" style="margin-top:8px"><h3 class="b7">VII. Follow-Up</h3><p>${a3.followup}</p></div>
+        <div class="sec" style="margin-top:8px"><h3 class="b1">SHAIM Validation Summary</h3><table><tr><th>Check</th><th>Status</th><th>Explanation</th></tr>${["anchor", "fact", "bias", "logic"].map(k => { const c = result.shaim_checks?.[k]; return '<tr><td style="font-weight:600">' + k.charAt(0).toUpperCase() + k.slice(1) + '</td><td style="color:' + (c?.passed ? '#047857' : '#dc2626') + ';font-weight:600">' + (c?.passed ? '✅ PASS' : '❌ FAIL') + '</td><td>' + (c?.explanation || '') + '</td></tr>'; }).join("")}</table></div>
+      </div></div></div><script>window.onload=function(){window.print()}<\/script></body></html>`);
+    w.document.close();
+  };
+
+  const sections = [
+    { key: "background", label: "I. Background", color: "#0c4a6e" },
+    { key: "current_conditions", label: "II. Current Conditions", color: "#0369a1" },
+    { key: "goals", label: "III. Goals / Targets", color: "#b45309", isList: true },
+    { key: "countermeasures", label: "V. Countermeasures", color: "#047857", isTable: true, cols: ["Cause", "Action", "Benefit", "Responsible"], fields: ["cause", "action", "benefit", "responsible"] },
+    { key: "plan", label: "VI. Implementation Plan", color: "#6d28d9", isTable: true, cols: ["Task", "Timeline", "Responsible"], fields: ["task", "timeline", "responsible"] },
+    { key: "followup", label: "VII. Follow-Up", color: "#475569" },
+  ];
+
+  return (
+    <div className="fade-in">
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 20, gap: 10 }} className="mobile-stack">
+        <Btn onClick={handlePrint} icon="printer" variant="success">Print / Save as PDF</Btn>
+      </div>
+
+      {sections.map((sec, i) => (
+        <Card key={sec.key} style={{ marginBottom: 14, animationDelay: `${i * 0.05}s` }} className="fade-up">
+          <Badge color={sec.color}>{sec.label}</Badge>
+          <div style={{ marginTop: 12 }}>
+            {sec.isList ? (
+              <ul style={{ paddingLeft: 18, margin: 0 }}>
+                {(a3.goals || []).map((g, j) => (
+                  <li key={j} style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 4, lineHeight: 1.6 }}>{g}</li>
+                ))}
+              </ul>
+            ) : sec.isTable ? (
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                  <thead>
+                    <tr>
+                      {sec.cols.map(h => (
+                        <th key={h} style={{ padding: "8px 10px", border: "1px solid var(--border)", textAlign: "left", fontWeight: 600, color: "var(--text-secondary)", background: "rgba(0,0,0,0.2)", fontSize: 11 }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(a3[sec.key] || []).map((row, j) => (
+                      <tr key={j}>
+                        {sec.fields.map((f, k) => (
+                          <td key={k} style={{ padding: "7px 10px", border: "1px solid var(--border)", color: "var(--text-secondary)", fontSize: 12 }}>{row[f]}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--text-secondary)" }}>{a3[sec.key]}</p>
+            )}
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
+// LOADING STATE
+// ═══════════════════════════════════════════
+function LoadingState({ message }) {
+  return (
+    <Card glow style={{ textAlign: "center", padding: "56px 32px" }}>
+      <div style={{
+        width: 48, height: 48, margin: "0 auto 20px", borderRadius: "50%",
+        border: "3px solid var(--primary-dim)", borderTopColor: "var(--primary)",
+        animation: "spin 0.8s linear infinite"
+      }} />
+      <p style={{ color: "var(--primary)", fontSize: 16, fontWeight: 600, margin: "0 0 6px" }}>{message}</p>
+      <p style={{ color: "var(--text-dim)", fontSize: 12, margin: 0 }}>This may take a moment...</p>
+    </Card>
+  );
+}
+
+// ═══════════════════════════════════════════
+// MAIN APP
+// ═══════════════════════════════════════════
+function App() {
+  const [username, setUsername] = useState(null);
+  const [problems, setProblems] = useState([]);
+  const [view, setView] = useState("dashboard");
+  const [problemText, setProblemText] = useState("");
+  const [phase, setPhase] = useState("input");
+  const [questions, setQuestions] = useState([]);
+  const [observation, setObservation] = useState("");
+  const [allAnswers, setAllAnswers] = useState([]);
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [loadMsg, setLoadMsg] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (username) {
+      const d = store.get(`shaim_${username}`);
+      if (d) setProblems(d);
+    }
+  }, [username]);
+
+  const save = useCallback(list => {
+    setProblems(list);
+    if (username) store.set(`shaim_${username}`, list);
+  }, [username]);
+
+  const startNew = () => {
+    setProblemText(""); setPhase("input"); setQuestions([]);
+    setAllAnswers([]); setResult(null); setObservation(""); setError(""); setView("new");
+  };
+
+  const submitProblem = async () => {
+    setLoading(true); setLoadMsg("Analyzing your problem..."); setError("");
+    try {
+      const d = await callAI([{ role: "user", content: ANALYSIS_PROMPT + "\n\nProblem:\n" + problemText }]);
+      setQuestions(d.questions || []); setObservation(d.summary || ""); setPhase("q1");
+    } catch (e) { setError(e.message); }
+    setLoading(false);
+  };
+
+  const handleR1 = async (answers, qs) => {
+    const fmt = qs.map(q => { const ch = q.options.find(o => o.id === answers[q.id]); return `Q: ${q.question}\nA: ${ch?.text} (${ch?.insight})`; }).join("\n\n");
+    setAllAnswers(p => [...p, fmt]); setLoading(true); setLoadMsg("Digging deeper..."); setError("");
+    try {
+      const d = await callAI([{ role: "user", content: FOLLOWUP_PROMPT + `\n\nOriginal problem:\n${problemText}\n\nPrevious Q&A:\n${fmt}` }]);
+      setQuestions(d.questions || []); setObservation(d.observation || ""); setPhase("q2");
+    } catch (e) { setError(e.message); }
+    setLoading(false);
+  };
+
+  const handleR2 = async (answers, qs) => {
+    const fmt = qs.map(q => { const ch = q.options.find(o => o.id === answers[q.id]); return `Q: ${q.question}\nA: ${ch?.text} (${ch?.insight})`; }).join("\n\n");
+    const allQA = [...allAnswers, fmt].join("\n\n---\n\n");
+    setLoading(true); setLoadMsg("Building Five Whys & A3 Report..."); setError("");
+    try {
+      const d = await callAI([{ role: "user", content: FINAL_PROMPT + `\n\nOriginal problem:\n${problemText}\n\nAll Q&A:\n${allQA}` }]);
+      setResult(d); setPhase("results");
+      const entry = { id: Date.now().toString(), title: d.a3_report?.title || problemText.slice(0, 50), problem: problemText, result: d, date: new Date().toLocaleDateString(), completed: true };
+      save([entry, ...problems]);
+    } catch (e) { setError(e.message); }
+    setLoading(false);
+  };
+
+  if (!username) return <LoginScreen onLogin={n => { setUsername(n); setView("dashboard"); }} />;
+
+  return (
+    <div style={{
+      minHeight: "100vh", position: "relative",
+      background: "radial-gradient(ellipse at 15% 5%, rgba(56,189,248,0.06) 0%, transparent 50%), radial-gradient(ellipse at 85% 95%, rgba(129,140,248,0.04) 0%, transparent 50%), var(--bg)"
+    }}>
+      {/* ─── TOP BAR ─── */}
+      <div className="no-print" style={{
+        borderBottom: "1px solid var(--border)", padding: "0 28px", height: 60,
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        background: "rgba(6,9,15,0.8)", backdropFilter: "blur(12px)", position: "sticky", top: 0, zIndex: 50
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer" }} onClick={() => { setView("dashboard"); setPhase("input"); }}>
+          <div style={{
+            width: 34, height: 34, borderRadius: 10,
+            background: "linear-gradient(135deg, var(--primary), var(--accent))",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            boxShadow: "0 2px 12px var(--primary-dim)"
+          }}>
+            <Icon name="brain" size={18} color="#fff" />
+          </div>
+          <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.01em" }}>SHAIM</span>
+          <span className="desktop-only" style={{ fontSize: 12, color: "var(--text-dim)", fontWeight: 400 }}>Agent</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "6px 14px", borderRadius: 8, background: "var(--primary-dim)" }}>
+            <Icon name="user" size={14} color="var(--primary)" />
+            <span style={{ fontSize: 13, color: "var(--primary)", fontWeight: 600 }}>{username}</span>
+          </div>
+          <button onClick={() => { setUsername(null); setProblems([]); }} style={{
+            background: "none", border: "none", cursor: "pointer", padding: 6, borderRadius: 6, display: "flex"
+          }}>
+            <Icon name="logout" size={18} color="var(--text-dim)" />
+          </button>
+        </div>
+      </div>
+
+      {/* ─── CONTENT ─── */}
+      <div style={{ maxWidth: 960, margin: "0 auto", padding: "32px 20px 80px" }} className="mobile-pad">
+
+        {/* Back button */}
+        {view !== "dashboard" && (
+          <Btn variant="ghost" icon="arrow" onClick={() => { setView("dashboard"); setPhase("input"); setError(""); }}
+            style={{ marginBottom: 24, padding: "8px 16px", fontSize: 12 }}>
+            Dashboard
+          </Btn>
+        )}
+
+        {/* Error banner */}
+        {error && (
+          <div className="fade-up" style={{ background: "var(--danger-dim)", border: "1px solid rgba(248,113,113,0.2)", borderRadius: "var(--radius-sm)", padding: "14px 18px", marginBottom: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
+            <Icon name="x" size={16} color="var(--danger)" style={{ flexShrink: 0, marginTop: 2 }} />
+            <div>
+              <p style={{ margin: 0, fontSize: 13, color: "var(--danger)", fontWeight: 600 }}>Something went wrong</p>
+              <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.5 }}>{error}</p>
+            </div>
+          </div>
+        )}
+
+        {/* ─── DASHBOARD ─── */}
+        {view === "dashboard" && (
+          <div className="fade-up">
+            <div className="mobile-stack" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 32, gap: 16 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em" }}>
+                  Welcome back, <span style={{ color: "var(--primary)" }}>{username}</span>
+                </h2>
+                <p style={{ margin: "6px 0 0", fontSize: 14, color: "var(--text-dim)" }}>Your root cause analyses</p>
+              </div>
+              <Btn onClick={startNew} icon="plus" variant="primary">New Analysis</Btn>
+            </div>
+
+            {/* Stats */}
+            <div className="mobile-stack" style={{ display: "flex", gap: 14, marginBottom: 28 }}>
+              {[
+                { label: "Total Analyses", value: problems.length, color: "var(--primary)" },
+                { label: "Completed", value: problems.filter(p => p.completed).length, color: "var(--success)" },
+              ].map((s, i) => (
+                <Card key={i} style={{ flex: 1, padding: "20px 22px" }}>
+                  <p style={{ margin: 0, fontSize: 11, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600 }}>{s.label}</p>
+                  <p style={{ margin: "6px 0 0", fontSize: 32, fontWeight: 700, color: s.color, letterSpacing: "-0.02em" }}>{s.value}</p>
+                </Card>
+              ))}
+            </div>
+
+            {problems.length === 0 ? (
+              <Card style={{ textAlign: "center", padding: "56px 32px" }}>
+                <div style={{ width: 64, height: 64, borderRadius: 18, margin: "0 auto 20px", background: "var(--primary-dim)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Icon name="search" size={28} color="var(--primary)" />
+                </div>
+                <p style={{ color: "var(--text-secondary)", fontSize: 16, fontWeight: 600, margin: "0 0 6px" }}>No analyses yet</p>
+                <p style={{ color: "var(--text-dim)", fontSize: 13, margin: "0 0 20px" }}>Start your first root cause investigation</p>
+                <Btn onClick={startNew} icon="plus" variant="primary">New Analysis</Btn>
+              </Card>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {problems.map((p, i) => (
+                  <Card key={i} hover onClick={() => { setResult(p.result); setPhase("results"); setView("analysis"); }}
+                    style={{ padding: "18px 22px", animationDelay: `${i * 0.05}s` }} className="fade-up">
+                    <div className="mobile-stack" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                          <Icon name="file" size={15} color="var(--primary)" />
+                          <span style={{ fontSize: 15, fontWeight: 600, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {p.title || "Untitled"}
+                          </span>
+                        </div>
+                        <p style={{ margin: 0, fontSize: 12, color: "var(--text-dim)", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                          {p.problem}
+                        </p>
+                        <div style={{ display: "flex", gap: 12, marginTop: 10, flexWrap: "wrap" }}>
+                          <Badge color="var(--text-dim)"><Icon name="clock" size={10} /> {p.date}</Badge>
+                          {p.completed && <Badge color="var(--success)">✓ Completed</Badge>}
+                        </div>
+                      </div>
+                      <button onClick={e => { e.stopPropagation(); save(problems.filter(x => x.id !== p.id)); }}
+                        style={{ background: "var(--danger-dim)", border: "none", cursor: "pointer", padding: 8, borderRadius: 8, display: "flex", flexShrink: 0 }}>
+                        <Icon name="trash" size={15} color="var(--danger)" />
+                      </button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ─── NEW ANALYSIS: INPUT ─── */}
+        {view === "new" && phase === "input" && !loading && (
+          <div className="fade-up">
+            <div style={{ marginBottom: 24 }}>
+              <h2 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em" }}>
+                New <span style={{ color: "var(--primary)" }}>Analysis</span>
+              </h2>
+              <p style={{ margin: 0, fontSize: 14, color: "var(--text-dim)" }}>
+                Describe your problem. SHAIM will guide you through a structured investigation.
+              </p>
+            </div>
+
+            <Card>
+              <label style={{
+                display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-dim)",
+                textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12
+              }}>
+                Problem Description
+              </label>
+              <textarea value={problemText} onChange={e => setProblemText(e.target.value)}
+                placeholder="Describe what happened — include context, location, impact, and what you observed. Be specific and factual..."
+                style={{
+                  width: "100%", minHeight: 160, padding: "18px 20px", fontSize: 14, lineHeight: 1.7,
+                  borderRadius: "var(--radius-sm)", border: "1.5px solid var(--border)",
+                  background: "rgba(0,0,0,0.25)", color: "var(--text)", resize: "vertical",
+                  fontFamily: "var(--font)", outline: "none", boxSizing: "border-box",
+                  transition: "border 0.2s ease"
+                }}
+                onFocus={e => e.target.style.borderColor = "var(--primary)"}
+                onBlur={e => e.target.style.borderColor = "var(--border)"}
+              />
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 16 }}>
+                <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
+                  {problemText.length > 0 ? `${problemText.length} characters` : ""}
+                </span>
+                <Btn onClick={submitProblem} disabled={!problemText.trim() || problemText.trim().length < 20} icon="sparkle">
+                  Start Investigation
+                </Btn>
+              </div>
+            </Card>
+
+            {/* Tips */}
+            <div style={{ marginTop: 24, padding: "0 4px" }}>
+              <p style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", marginBottom: 10 }}>Tips for a better analysis:</p>
+              <div className="mobile-stack" style={{ display: "flex", gap: 10 }}>
+                {["Be specific — what, where, when", "Include measurable impact", "Avoid assumptions or blame"].map((tip, i) => (
+                  <div key={i} style={{ flex: 1, display: "flex", gap: 8, alignItems: "flex-start", padding: "10px 14px", borderRadius: 10, background: "var(--primary-dim)" }}>
+                    <Icon name="info" size={14} color="var(--primary)" style={{ flexShrink: 0, marginTop: 1 }} />
+                    <span style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.5 }}>{tip}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ─── QUESTIONS ─── */}
+        {view === "new" && phase === "q1" && !loading && (
+          <div>
+            <div style={{ marginBottom: 24 }}>
+              <h2 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em" }}>
+                <span style={{ color: "var(--primary)" }}>Investigating</span> Your Problem
+              </h2>
+              <p style={{ margin: 0, fontSize: 14, color: "var(--text-dim)" }}>Answer these questions to help SHAIM understand the full picture.</p>
+            </div>
+            <QuestionPhase questions={questions} observation={observation} onAnswer={handleR1} round={1} />
+          </div>
+        )}
+
+        {view === "new" && phase === "q2" && !loading && (
+          <div>
+            <div style={{ marginBottom: 24 }}>
+              <h2 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em" }}>
+                <span style={{ color: "var(--accent)" }}>Deeper</span> Investigation
+              </h2>
+              <p style={{ margin: 0, fontSize: 14, color: "var(--text-dim)" }}>Based on your answers, here are follow-up questions to uncover hidden causes.</p>
+            </div>
+            <QuestionPhase questions={questions} observation={observation} onAnswer={handleR2} round={2} />
+          </div>
+        )}
+
+        {/* ─── LOADING ─── */}
+        {loading && view === "new" && <LoadingState message={loadMsg} />}
+
+        {/* ─── RESULTS ─── */}
+        {(view === "new" || view === "analysis") && phase === "results" && result && (
+          <div>
+            <div style={{ marginBottom: 24 }}>
+              <h2 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em" }}>
+                <span style={{ color: "var(--success)" }}>Analysis</span> Complete
+              </h2>
+              <p style={{ margin: 0, fontSize: 14, color: "var(--text-dim)" }}>Five Whys chain validated with SHAIM checks. Review and export your A3 Report.</p>
+            </div>
+            <ResultsView result={result} />
+          </div>
+        )}
+      </div>
+
+      {/* ─── FOOTER ─── */}
+      <div className="no-print" style={{
+        borderTop: "1px solid var(--border)", padding: "16px 28px",
+        textAlign: "center", fontSize: 11, color: "var(--text-dim)"
+      }}>
+        SHAIM Agent · Structured Human-AI Inquiry Method · American University of the Middle East · Powered by Claude AI
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.render(<App />, document.getElementById("root"));
+</script>
+</body>
+</html>
